@@ -33,7 +33,7 @@ io.on('connection', (socket) => {
       try { tiktok.disconnect(); } catch (e) {}
     }
 
-    tiktok = new TikTokLiveConnection(user);
+    tiktok = new TikTokLiveConnection(user, { signApiKey: process.env.SIGN_API_KEY, enableExtendedGiftInfo: true });
 
     tiktok.on(WebcastEvent.CHAT, (data) => {
       socket.emit('chat', {
@@ -74,7 +74,7 @@ io.on('connection', (socket) => {
     tiktok.on(WebcastEvent.SHARE, (data) => {
       socket.emit('share', {
         user: data.user?.uniqueId || 'istifadeci'
-      });
+    
     });
 
     try {
