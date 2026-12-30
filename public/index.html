@@ -54,3 +54,10 @@ function draw(){
  let g=Object.entries(gifters).sort((a,b)=>b[1]-a[1]).slice(0,3);
  let medal=["🥇","🥈","🥉"];
  document.getElementById("gifts").innerHTML=g.length?g.map((x,i)=>`<div class="gift"><span>${medal[i]} ${i+1}. @${x[0]}</span><b>💎 ${x[1]}</b></div>`).join(""):"<div>Hələ hədiyyə yox8
+}
+</script>
+<script>
+setTimeout(()=>{document.getElementById('help').style.display='none'},10000);
+</script>
+</body>
+</html>
