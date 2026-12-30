@@ -1,149 +1,56 @@
 <!DOCTYPE html>
-<html lang="az">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TikTok Oyun</title>
+<html lang="az"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bölgələr Döyüşü</title>
 <script src="/socket.io/socket.io.js"></script>
 <style>
 body{margin:0;font-family:Arial;background:#111;color:#fff;text-align:center}
-h1{margin:15px 0 5px}
-#top{padding:10px}
-input{padding:12px;border-radius:10px;border:0;width:55%;font-size:16px}
-button{padding:12px 18px;border-radius:10px;border:0;background:#fe2c55;color:#fff;font-weight:bold;font-size:16px}
-#status{color:#0f0;margin:8px;min-height:20px}
-.arena{display:flex;justify-content:space-around;align-items:center;margin-top:20px}
-.fighter{font-size:90px;transition:transform .2s}
-#redF{filter:drop-shadow(0 0 15px red)}
-#blueF{filter:drop-shadow(0 0 15px #00cfff);transform:scaleX(-1)}
-.vs{font-size:35px;font-weight:bold}
-.barWrap{width:90%;margin:15px auto;text-align:left}
-.bar{height:28px;background:#333;border-radius:20px;overflow:hidden}
-.fill{height:100%;width:50%;transition:width .3s}
-#redFill{background:red}
-#blueFill{background:#00cfff}
-.score{font-size:22px;font-weight:bold;margin:5px}
-#log{width:92%;margin:15px auto;background:#1c1c1c;border-radius:15px;padding:10px;height:180px;overflow:hidden;text-align:left;font-size:15px}
-.help{color:#ccc;line-height:1.6;padding:0 15px}
-</style>
-</head>
-<body>
-
-<h1>🔴 QIRMIZI vs GÖY 🔵</h1>
-
-<div id="top">
-<input id="user" placeholder="TikTok adın, məs: adin">
+h1{margin:10px 0 4px;font-size:28px}
+input{padding:11px;border-radius:10px;border:0;width:55%}
+button{padding:11px 16px;border-radius:10px;border:0;background:#00c853;color:#fff;font-weight:bold}
+#status{color:#0f0;margin:6px;min-height:20px}
+#timer{font-size:34px;font-weight:bold;color:#ffd600}
+#phase{font-size:19px;font-weight:bold}
+#list{width:94%;margin:8px auto;text-align:left}
+.row{display:flex;align-items:center;gap:8px;background:#222;margin:5px 0;padding:7px 10px;border-radius:10px}
+.row b{width:34px}.name{width:115px;font-weight:bold}
+.bar{flex:1;height:16px;background:#333;border-radius:20px;overflow:hidden}
+.fill{height:100%;background:linear-gradient(90deg,#00c853,#ffd600,#ff1744)}
+.score{width:55px;text-align:right;font-weight:bold}
+#giftBox{width:94%;margin:10px auto;background:#2a1a00;border:2px solid #ffb300;border-radius:14px;padding:8px}
+#giftBox h3{margin:2px;color:#ffd600}
+.gift{display:flex;justify-content:space-between;padding:4px 8px;font-size:18px}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;justify-content:center;padding:25px;z-index:5}
+#help h2{font-size:36px;color:#ffd600}
+#help p{font-size:24px;line-height:1.5}
+#song{width:220px;height:124px;border:0;border-radius:12px}
+#now{color:#ffd600;font-weight:bold;margin:5px}
+</style></head><body>
+<h1>🇦🇿 BÖLGƏLƏR DÖYÜŞÜ</h1>
+<input id="user" placeholder="TikTok adın">
 <button onclick="connectLive()">Qoşul</button>
 <div id="status">Canlını açıb adını yaz</div>
-</div>
-
-<div class="arena">
-<div><div class="fighter" id="redF">🥷</div><div class="score" id="redScore">0</div></div>
-<div class="vs">VS</div>
-<div><div class="fighter" id="blueF">🥷</div><div class="score" id="blueScore">0</div></div>
-</div>
-
-<div class="barWrap">🔴 Qırmızı<div class="bar"><div class="fill" id="redFill"></div></div></div>
-<div class="barWrap">🔵 Göy<div class="bar"><div class="fill" id="blueFill"></div></div></div>
-
-<p class="help">
-Şərhə <b>1</b> yaz = Qırmızı 🔴<br>
-Şərhə <b>2</b> yaz = Göy 🔵<br>
-Like = +1 güc ❤️ | Hədiyyə = böyük güc 🎁<br>
-Follow = +50 | Share = +30
-</p>
-
-<div id="log"></div>
-
+<div id="phase">TƏLİMAT</div><div id="timer">0:30</div>
+<div id="now">🎵 Liderin mahnısı burada çalacaq</div>
+<iframe id="song" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+<div id="list"></div>
+<div id="giftBox"><h3>🎁 ƏN ÇOX HƏDİYYƏ ATANLAR</h3><div id="gifts"></div></div>
+<div id="help"><h2>📢 NECƏ OYNAYIRIQ?</h2>
+<p>Şərhdə bölgənin adını yaz!<br>Məsələn: <b>ŞƏMKİR</b>, <b>BAKI</b>, <b>GƏNCƏ</b></p>
+<p>❤️ Like = güc<br>🎁 Hədiyyə = çox güc</p>
+<p>1-ci bölgənin mahnısı çalır 🎵<br>Oyun 3 dəqiqədir!</p></div>
 <script>
-const socket = io();
-let red = 0, blue = 0;
-let teams = {};
-
-function log(t){
-  const el = document.getElementById('log');
-  el.innerHTML = '<div>' + t + '</div>' + el.innerHTML;
-}
-
-function update(){
-  document.getElementById('redScore').innerText = red;
-  document.getElementById('blueScore').innerText = blue;
-  let total = red + blue;
-  let rp = total ? (red / total * 100) : 50;
-  let bp = total ? (blue / total * 100) : 50;
-  document.getElementById('redFill').style.width = rp + '%';
-  document.getElementById('blueFill').style.width = bp + '%';
-}
-
-function hit(team){
-  const el = document.getElementById(team === 'red' ? 'redF' : 'blueF');
-  el.style.transform = team === 'red' ? 'translateX(35px) scale(1.2)' : 'translateX(-35px) scaleX(-1) scale(1.2)';
-  setTimeout(() => {
-    el.style.transform = team === 'red' ? '' : 'scaleX(-1)';
-  }, 200);
-}
-
-function add(user, points){
-  let team = teams[user];
-  if(!team) team = Math.random() < 0.5 ? 'red' : 'blue';
-  if(team === 'red') red += points; else blue += points;
-  hit(team);
-  update();
-  return team;
-}
-
-function connectLive(){
-  const user = document.getElementById('user').value.trim();
-  if(!user) return alert('TikTok adını yaz');
-  document.getElementById('status').innerText = 'Qoşulur...';
-  socket.emit('join', user);
-}
-
-socket.on('status', (t) => {
-  document.getElementById('status').innerText = t;
-  log(t);
-});
-
-socket.on('chat', (d) => {
-  const c = d.comment.trim();
-  if(c === '1'){
-    teams[d.user] = 'red';
-    red += 10; hit('red'); update();
-    log('🔴 @' + d.user + ' Qırmızıya qoşuldu +10');
-  } else if(c === '2'){
-    teams[d.user] = 'blue';
-    blue += 10; hit('blue'); update();
-    log('🔵 @' + d.user + ' Göyə qoşuldu +10');
-  } else {
-    log('💬 @' + d.user + ': ' + d.comment);
-  }
-});
-
-socket.on('like', (d) => {
-  add(d.user, d.count || 1);
-});
-
-socket.on('gift', (d) => {
-  const points = Math.max(20, (d.coins || 1) * 10) * (d.count || 1);
-  const team = add(d.user, points);
-  log('🎁 @' + d.user + ' ' + d.gift + ' x' + d.count + ' +' + points + (team === 'red' ? ' 🔴' : ' 🔵'));
-});
-
-socket.on('follow', (d) => {
-  add(d.user, 50);
-  log('⭐ @' + d.user + ' follow etdi +50');
-});
-
-socket.on('share', (d) => {
-  add(d.user, 30);
-  log('↗️ @' + d.user + ' paylaşdı +30');
-});
-
-socket.on('join-live', (d) => {
-  log('👋 @' + d.user + ' canlıya girdi');
-});
-
-update();
-</script>
-</body>
-</html>
+const socket=io();
+const REGIONS=["Bakı","Gəncə","Sumqayıt","Mingəçevir","Şirvan","Naxçıvan","Şəki","Yevlax","Lənkəran","Naftalan","Xankəndi","Abşeron","Ağcabədi","Ağdam","Ağdaş","Ağdərə","Ağstafa","Ağsu","Astara","Babək","Balakən","Bərdə","Beyləqan","Biləsuvar","Cəbrayıl","Cəlilabad","Culfa","Daşkəsən","Füzuli","Gədəbəy","Goranboy","Göyçay","Göygöl","Hacıqabul","Xaçmaz","Xızı","Xocalı","Xocavənd","İmişli","İsmayıllı","Kəlbəcər","Kəngərli","Kürdəmir","Qax","Qazax","Qəbələ","Qobustan","Quba","Qubadlı","Qusar","Laçın","Lerik","Masallı","Neftçala","Oğuz","Ordubad","Saatlı","Sabirabad","Salyan","Samux","Sədərək","Siyəzən","Şabran","Şahbuz","Şamaxı","Şəmkir","Şərur","Şuşa","Tərtər","Tovuz","Ucar","Yardımlı","Zaqatala","Zəngilan","Zərdab"];
+let scores={},gifters={},userRegion={},phase="help",left=30,leader="";
+function norm(s){return (s||"").toLowerCase().replaceAll("ə","e").replaceAll("ğ","g").replaceAll("ı","i").replaceAll("ö","o").replaceAll("ü","u").replaceAll("ş","s").replaceAll("ç","c").replace(/[^a-z0-9 ]/g," ")}
+function findRegion(text){let t=" "+norm(text)+" ";let found="";for(let r of REGIONS){if(t.includes(norm(r))&&r.length>found.length)found=r}return found}
+function reset(){scores={};gifters={};REGIONS.forEach(r=>scores[r]=0);leader="";document.getElementById("song").src="";document.getElementById("now").textContent="🎵 Liderin mahnısı burada çalacaq";draw()}
+function draw(){
+ let arr=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+ let max=Math.max(1,arr[0][1]);
+ document.getElementById("list").innerHTML=arr.slice(0,15).map((x,i)=>
+ `<div class="row"><b>${i+1}.</b><div class="name">${x[0]}</div><div class="bar"><div class="fill" style="width:${x[1]/max*100}%"></div></div><div class="score">${x[1]}</div></div>`).join("");
+ let g=Object.entries(gifters).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ let medal=["🥇","🥈","🥉"];
+ document.getElementById("gifts").innerHTML=g.length?g.map((x,i)=>`<div class="gift"><span>${medal[i]} ${i+1}. @${x[0]}</span><b>💎 ${x[1]}</b></div>`).join(""):"<div>Hələ hədiyyə yox8
