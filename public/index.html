@@ -30,7 +30,7 @@ button{padding:11px 16px;border-radius:10px;border:0;background:#00c853;color:#f
 <input id="user" placeholder="TikTok adın">
 <button onclick="connectLive()">Qoşul</button>
 <div id="status">Canlını açıb adını yaz</div>
-<div id="phase">TƏLİMAT</div><div id="timer">0:30</div>
+<div id="phase">TƏLİMAT</div><div id="timer">0:10</div>
 <div id="now">🎵 Liderin mahnısı burada çalacaq</div>
 <iframe id="song" allow="autoplay; encrypted-media" allowfullscreen></iframe>
 <div id="list"></div>
@@ -42,7 +42,7 @@ button{padding:11px 16px;border-radius:10px;border:0;background:#00c853;color:#f
 <script>
 const socket=io();
 const REGIONS=["Bakı","Gəncə","Sumqayıt","Mingəçevir","Şirvan","Naxçıvan","Şəki","Yevlax","Lənkəran","Naftalan","Xankəndi","Abşeron","Ağcabədi","Ağdam","Ağdaş","Ağdərə","Ağstafa","Ağsu","Astara","Babək","Balakən","Bərdə","Beyləqan","Biləsuvar","Cəbrayıl","Cəlilabad","Culfa","Daşkəsən","Füzuli","Gədəbəy","Goranboy","Göyçay","Göygöl","Hacıqabul","Xaçmaz","Xızı","Xocalı","Xocavənd","İmişli","İsmayıllı","Kəlbəcər","Kəngərli","Kürdəmir","Qax","Qazax","Qəbələ","Qobustan","Quba","Qubadlı","Qusar","Laçın","Lerik","Masallı","Neftçala","Oğuz","Ordubad","Saatlı","Sabirabad","Salyan","Samux","Sədərək","Siyəzən","Şabran","Şahbuz","Şamaxı","Şəmkir","Şərur","Şuşa","Tərtər","Tovuz","Ucar","Yardımlı","Zaqatala","Zəngilan","Zərdab"];
-let scores={},gifters={},userRegion={},phase="help",left=30,leader="";
+let scores={},gifters={},userRegion={},phase="help",left=10,leader="";
 function norm(s){return (s||"").toLowerCase().replaceAll("ə","e").replaceAll("ğ","g").replaceAll("ı","i").replaceAll("ö","o").replaceAll("ü","u").replaceAll("ş","s").replaceAll("ç","c").replace(/[^a-z0-9 ]/g," ")}
 function findRegion(text){let t=" "+norm(text)+" ";let found="";for(let r of REGIONS){if(t.includes(norm(r))&&r.length>found.length)found=r}return found}
 function reset(){scores={};gifters={};REGIONS.forEach(r=>scores[r]=0);leader="";document.getElementById("song").src="";document.getElementById("now").textContent="🎵 Liderin mahnısı burada çalacaq";draw()}
