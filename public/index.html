@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTok Oyun</title>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+body{margin:0;font-family:Arial;background:#111;color:#fff;text-align:center}
+h1{margin:15px 0 5px}
+#top{padding:10px}
+input{padding:12px;border-radius:10px;border:0;width:55%;font-size:16px}
+button{padding:12px 18px;border-radius:10px;border:0;background:#fe2c55;color:#fff;font-weight:bold;font-size:16px}
+#status{color:#0f0;margin:8px;min-height:20px}
+.arena{display:flex;justify-content:space-around;align-items:center;margin-top:20px}
+.fighter{font-size:90px;transition:transform .2s}
+#redF{filter:drop-shadow(0 0 15px red)}
+#blueF{filter:drop-shadow(0 0 15px #00cfff);transform:scaleX(-1)}
+.vs{font-size:35px;font-weight:bold}
+.barWrap{width:90%;margin:15px auto;text-align:left}
+.bar{height:28px;background:#333;border-radius:20px;overflow:hidden}
+.fill{height:100%;width:50%;transition:width .3s}
+#redFill{background:red}
+#blueFill{background:#00cfff}
+.score{font-size:22px;font-weight:bold;margin:5px}
+#log{width:92%;margin:15px auto;background:#1c1c1c;border-radius:15px;padding:10px;height:180px;overflow:hidden;text-align:left;font-size:15px}
+.help{color:#ccc;line-height:1.6;padding:0 15px}
+</style>
+</head>
+<body>
+
+<h1>🔴 QIRMIZI vs GÖY 🔵</h1>
+
+<div id="top">
+<input id="user" placeholder="TikTok adın, məs: adin">
+<button onclick="connectLive()">Qoşul</button>
+<div id="status">Canlını açıb adını yaz</div>
+</div>
+
+<div class="arena">
+<div><div class="fighter" id="redF">🥷</div><div class="score" id="redScore">0</div></div>
+<div class="vs">VS</div>
+<div><div class="fighter" id="blueF">🥷</div><div class="score" id="blueScore">0</div></div>
+</div>
+
+<div class="barWrap">🔴 Qırmızı<div class="bar"><div class="fill" id="redFill"></div></div></div>
+<div class="barWrap">🔵 Göy<div class="bar"><div class="fill" id="blueFill"></div></div></div>
+
+<p class="help">
+Şərhə <b>1</b> yaz = Qırmızı 🔴<br>
+Şərhə <b>2</b> yaz = Göy 🔵<br>
+Like = +1 güc ❤️ | Hədiyyə = böyük güc 🎁<br>
+Follow = +50 | Share = +30
+</p>
+
+<div id="log"></div>
+
+<script>
+const socket = io();
+let red = 0, blue = 0;
+let teams = {};
+
+function log(t){
+  const el = document.getElementById('log');
+  el.innerHTML = '<div>' + t + '</div>' + el.innerHTML;
+}
+
+function update(){
+  document.getElementById('redScore').innerText = red;
+  document.getElementById('blueScore').innerText = blue;
+  let total = red + blue;
+  let rp = total ? (red / total * 100) : 50;
+  let bp = total ? (blue / total * 100) : 50;
+  document.getElementById('redFill').style.width = rp + '%';
+  document.getElementById('blueFill').style.width = bp + '%';
+}
+
+function hit(team){
+  const el = document.getElementById(team === 'red' ? 'redF' : 'blueF');
+  el.style.transform = team === 'red' ? 'translateX(35px) scale(1.2)' : 'translateX(-35px) scaleX(-1) scale(1.2)';
+  setTimeout(() => {
+    el.style.transform = team === 'red' ? '' : 'scaleX(-1)';
+  }, 200);
+}
+
+function add(user, points){
+  let team = teams[user];
+  if(!team) team = Math.random() < 0.5 ? 'red' : 'blue';
+  if(team === 'red') red += points; else blue += points;
+  hit(team);
+  update();
+  return team;
+}
+
+function connectLive(){
+  const user = document.getElementById('user').value.trim();
+  if(!user) return alert('TikTok adını yaz');
+  document.getElementById('status').innerText = 'Qoşulur...';
+  socket.emit('join', user);
+}
+
+socket.on('status', (t) => {
+  document.getElementById('status').innerText = t;
+  log(t);
+});
+
+socket.on('chat', (d) => {
+  const c = d.comment.trim();
+  if(c === '1'){
+    teams[d.user] = 'red';
+    red += 10; hit('red'); update();
+    log('🔴 @' + d.user + ' Qırmızıya qoşuldu +10');
+  } else if(c === '2'){
+    teams[d.user] = 'blue';
+    blue += 10; hit('blue'); update();
+    log('🔵 @' + d.user + ' Göyə qoşuldu +10');
+  } else {
+    log('💬 @' + d.user + ': ' + d.comment);
+  }
+});
+
+socket.on('like', (d) => {
+  add(d.user, d.count || 1);
+});
+
+socket.on('gift', (d) => {
+  const points = Math.max(20, (d.coins || 1) * 10) * (d.count || 1);
+  const team = add(d.user, points);
+  log('🎁 @' + d.user + ' ' + d.gift + ' x' + d.count + ' +' + points + (team === 'red' ? ' 🔴' : ' 🔵'));
+});
+
+socket.on('follow', (d) => {
+  add(d.user, 50);
+  log('⭐ @' + d.user + ' follow etdi +50');
+});
+
+socket.on('share', (d) => {
+  add(d.user, 30);
+  log('↗️ @' + d.user + ' paylaşdı +30');
+});
+
+socket.on('join-live', (d) => {
+  log('👋 @' + d.user + ' canlıya girdi');
+});
+
+update();
+</script>
+</body>
+</html>
