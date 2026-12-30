@@ -76,7 +76,7 @@ io.on('connection', (socket) => {
         user: data.user?.uniqueId || 'istifadeci'
     
     });
-
+    });
     try {
       const state = await tiktok.connect();
       socket.emit('status', 'Qosuldu: @' + user);
