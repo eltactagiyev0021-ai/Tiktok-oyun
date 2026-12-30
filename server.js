@@ -7,12 +7,25 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-app.use(express.static('public'));
+app.use(express.static('public'));app.get('/song', async (req, res) => {
+  try {
+    const region = req.query.region || '';
+    const q = encodeURIComponent(region + ' mahnısı');
+    const r = await fetch('https://www.youtube.com/results?search_query=' + q, {
+      headers: { 'User-Agent': 'Mozilla/5.0' }
+    });
+    const html = await r.text();
+    const m = html.match(/"videoId":"([\w-]{11})"/);
+    res.json({ videoId: m ? m[1] : null });
+  } catch (e) {
+    res.json({ videoId: null });
+  }
+});
 
 io.on('connection', (socket) => {
   let tiktok = null;
 
-  socket.on('join', async (username) => {
+  socket.on('connectLive', async (username) => {
     const user = String(username || '').replace('@', '').trim();
     if (!user) return;
 
