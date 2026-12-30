@@ -58,6 +58,9 @@ function draw(){
 </script>
 <script>
 setTimeout(()=>{document.getElementById('help').style.display='none'},10000);
+</script><script>
+let vaxt=10;
+setInterval(()=>{vaxt--;if(vaxt<0)vaxt=10;document.getElementById('timer').textContent='0:'+String(vaxt).padStart(2,'0')},1000);
 </script>
 </body>
 </html>
