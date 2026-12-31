@@ -13,13 +13,36 @@ const rayonlar=['Bakı','Gəncə','Sumqayıt','Mingəçevir','Şirvan','Naxçıv
 function norm(s){return String(s||'').toLowerCase().trim().replaceAll('ş','s').replaceAll('ç','c').replaceAll('ğ','g').replaceAll('ü','u').replaceAll('ö','o').replaceAll('ı','i').replaceAll('ə','e').replace(/[^a-z]/g,'');}
 const map={};
 rayonlar.forEach(r=>map[norm(r)]=r);
-map['baki']='Bakı';map['gence']='Gəncə';map['semkir']='Şəmkir';map['seki']='Şəki';map['lenkeran']='Lənkəran';map['naxcivan']='Naxçıvan';
 
-let xallar={},adamlar={},adamRayon={},vaxt=180,qalib='';
+let xallar={},adamlar={},adamRayon={},vaxt=180,qalib='',lider='',mahniCache={};
+
+async function mahniTap(rayon){
+  if(mahniCache[rayon])return mahniCache[rayon];
+  try{
+    const q=encodeURIComponent(rayon+' haqqında mahnı');
+    const cavab=await fetch('https://www.youtube.com/results?search_query='+q,{headers:{'User-Agent':'Mozilla/5.0','Accept-Language':'az,en'}});
+    const html=await cavab.text();
+    const tap=html.match(/"videoId":"([a-zA-Z0-9_-]{11})"/);
+    if(tap){mahniCache[rayon]=tap[1];return tap[1];}
+  }catch(e){}
+  return '';
+}
+
+async function liderYoxla(){
+  const r=Object.entries(xallar).sort((a,b)=>b[1]-a[1]);
+  const yeni=r[0]?r[0][0]:'';
+  if(yeni&&yeni!==lider){
+    lider=yeni;
+    const videoId=await mahniTap(yeni);
+    if(videoId&&lider===yeni)io.emit('mahni',{rayon:yeni,videoId});
+  }
+}
+
 function gonder(){
   const r=Object.entries(xallar).map(([ad,xal])=>({ad,xal})).sort((a,b)=>b.xal-a.xal);
   const a=Object.entries(adamlar).map(([ad,xal])=>({ad,xal})).sort((x,y)=>y.xal-x.xal).slice(0,10);
   io.emit('state',{rayonlar:r,adamlar:a,vaxt,qalib});
+  liderYoxla();
 }
 function xalVer(user,rayon,n){
   if(!rayon)return;
@@ -27,6 +50,7 @@ function xalVer(user,rayon,n){
   if(user)adamlar[user]=(adamlar[user]||0)+n;
   gonder();
 }
+function sifirla(){xallar={};adamlar={};adamRayon={};vaxt=180;qalib='';lider='';gonder();}
 setInterval(()=>{
   if(vaxt>0){vaxt--;if(vaxt===0){const r=Object.entries(xallar).sort((a,b)=>b[1]-a[1]);qalib=r[0]?r[0][0]:'';}}
   gonder();
@@ -38,7 +62,7 @@ io.on('connection',socket=>{
   socket.on('qosul',async ad=>{
     ad=String(ad||'').replace('@','').trim();
     if(!ad)return;
-    xallar={};adamlar={};adamRayon={};vaxt=180;qalib='';gonder();
+    sifirla();
     try{
       if(conn)conn.disconnect();
       conn=new TikTokLiveConnection(ad);
@@ -65,9 +89,9 @@ io.on('connection',socket=>{
       io.emit('status','Qoşuldu: @'+ad);
     }catch(e){io.emit('status','Qoşula bilmədi: '+e.message);}
   });
-  socket.on('reset',()=>{xallar={};adamlar={};adamRayon={};vaxt=180;qalib='';gonder();});
+  socket.on('reset',sifirla);
 });
 
-app.get('/',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rayon Oyunu</title><script src="/socket.io/socket.io.js"><\/script><style>body{margin:0;background:#111;color:#fff;font-family:Arial;text-align:center;padding:15px}input,button{font-size:18px;padding:10px;border-radius:8px;border:0}button{background:#25d366;color:#fff}.r{background:#222;margin:8px auto;padding:12px;border-radius:10px;max-width:500px;display:flex;justify-content:space-between;font-size:22px}#qalib{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);padding-top:40vh}#qalib h1{font-size:54px;color:gold}</style></head><body><h2>Rayonunu yaz, rayonunu 1-ci elə!</h2><input id="u" value="azegamehub"><button onclick="qosul()">Qoşul</button> <button onclick="s.emit('reset')">Yenidən</button><p id="st"></p><h3 id="vaxt"></h3><div id="rayonlar"></div><h3>Hədiyyə atanlar</h3><div id="adamlar"></div><div id="qalib"><h1 id="qad"></h1><h2>Təbriklər!</h2></div><script>const s=io();function qosul(){document.getElementById('st').textContent='Qoşulur...';s.emit('qosul',document.getElementById('u').value);}s.on('status',t=>document.getElementById('st').textContent=t);s.on('state',d=>{document.getElementById('vaxt').textContent='Qalan vaxt: '+Math.floor(d.vaxt/60)+':'+String(d.vaxt%60).padStart(2,'0');document.getElementById('rayonlar').innerHTML=d.rayonlar.length?d.rayonlar.map((r,i)=>'<div class="r"><span>'+(i+1)+'. '+r.ad+'</span><b>'+r.xal+'</b></div>').join(''):'Hələ rayon yoxdur';document.getElementById('adamlar').innerHTML=d.adamlar.length?d.adamlar.map(a=>'<div>'+a.ad+': '+a.xal+'</div>').join(''):'Hələ yoxdur';const q=document.getElementById('qalib');if(d.qalib){document.getElementById('qad').textContent=d.qalib;q.style.display='block';}else q.style.display='none';});<\/script></body></html>`));
+app.get('/',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rayon Oyunu</title><script src="/socket.io/socket.io.js"><\/script><style>body{margin:0;background:#111;color:#fff;font-family:Arial;text-align:center;padding:15px}input,button{font-size:18px;padding:10px;border-radius:8px;border:0}button{background:#25d366;color:#fff}.r{background:#222;margin:8px auto;padding:12px;border-radius:10px;max-width:500px;display:flex;justify-content:space-between;font-size:22px}#qalib{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);padding-top:40vh}#qalib h1{font-size:54px;color:gold}iframe{border:0;border-radius:10px;max-width:100%}</style></head><body><h2>Rayonunu yaz, rayonunu 1-ci elə!</h2><input id="u" value="azegamehub"><button onclick="qosul()">Qoşul</button> <button onclick="s.emit('reset')">Yenidən</button><p id="st"></p><h3 id="mahniAd"></h3><div id="player"></div><h3 id="vaxt"></h3><div id="rayonlar"></div><h3>Hədiyyə atanlar</h3><div id="adamlar"></div><div id="qalib"><h1 id="qad"></h1><h2>Təbriklər!</h2></div><script>const s=io();let indiki='';function qosul(){document.getElementById('st').textContent='Qoşulur...';s.emit('qosul',document.getElementById('u').value);}s.on('status',t=>document.getElementById('st').textContent=t);s.on('mahni',d=>{if(d.videoId===indiki)return;indiki=d.videoId;document.getElementById('mahniAd').textContent='🎵 '+d.rayon+' mahnısı';document.getElementById('player').innerHTML='<iframe width="320" height="180" allow="autoplay; encrypted-media" allowfullscreen src="https://www.youtube.com/embed/'+d.videoId+'?autoplay=1&rel=0"></iframe>';});s.on('state',d=>{document.getElementById('vaxt').textContent='Qalan vaxt: '+Math.floor(d.vaxt/60)+':'+String(d.vaxt%60).padStart(2,'0');document.getElementById('rayonlar').innerHTML=d.rayonlar.length?d.rayonlar.map((r,i)=>'<div class="r"><span>'+(i+1)+'. '+r.ad+'</span><b>'+r.xal+'</b></div>').join(''):'Hələ rayon yoxdur';document.getElementById('adamlar').innerHTML=d.adamlar.length?d.adamlar.map(a=>'<div>'+a.ad+': '+a.xal+'</div>').join(''):'Hələ yoxdur';const q=document.getElementById('qalib');if(d.qalib){document.getElementById('qad').textContent=d.qalib;q.style.display='block';}else q.style.display='none';});<\/script></body></html>`));
 
 server.listen(process.env.PORT||3000,()=>console.log('Server işləyir'));
