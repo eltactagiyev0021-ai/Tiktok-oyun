@@ -80,7 +80,7 @@ io.on('connection', (socket) => {
     try {
       const state = await tiktok.connect();
       socket.emit('status', 'Qosuldu: @' + user);
-    } catch (err) {
+    } catch (err) {console.log('XETA:', err);
       socket.emit('status', 'Qosula bilmedi. Canli aciqdir? @' + user);console.log(err);
     }
   });
