@@ -84,3 +84,5 @@ io.on('connection',socket=>{
  socket.on('reset',sifirla);
 });
 app.get('/',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rayon Oyunu</title><script src="/socket.io/socket.io.js"><\/script><style>body{margin:0;background:#111;color:#fff;font-family:Arial;text-align:center;padding:15px}input,button{font-size:18px;padding:10px;border-radius:8px;border:0}button{background:#25d366;color:#fff}.r{background:#222;margin:8px auto;padding:12px;border-radius:10px;max-width:500px;display:flex;justify-content:space-between;font-size:22px}#qalib{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);padding-top:40vh}#qalib h1{font-size:54px;color:gold}#player{position:absolute;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none}iframe{width:2px;height:2px;border:0}</style></head><body><h2>Rayonunu yaz, rayonunu 1-ci elə!</h2><input id="u" value="azegamehub"><button onclick="qosul()">Qoşul</button> <button
+
+server.listen(process.env.PORT||3000,()=>console.log('Server işləyir'));
