@@ -72,4 +72,101 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();yukleme=e;d
 async function tetbiqiYukle(){if(!yukleme){alert('⋮ düyməsinə bas, Tətbiqi quraşdır seç');return;}yukleme.prompt();await yukleme.userChoice;yukleme=null;document.getElementById('yukle').style.display='none';}
 const s=io(),cv=document.getElementById('c'),x=cv.getContext('2d');
 let data={bolgeler:[],qalib:''},sekiller={},indikiMahni='',mahniAd='';
-let ulduzlar=Array.from({length:260},()=>({x:Math.random()*1920,y:Math.random()*1080,r:Math.random()*2+.
+let ulduzlar=Array.from({length:260},()=>({x:Math.random()*1920,y:Math.random()*1080,r:Math.random()*2+.4,p:Math.random()*7}));
+
+// REAL TƏYYARƏ
+let teyyareSekli=null;
+const teyyareLinkleri=['https://pngimg.com/d/plane_PNG101249.png','https://pngimg.com/d/plane_PNG101255.png','https://pngimg.com/d/plane_PNG5248.png'];
+(function yukle(i){if(i>=teyyareLinkleri.length)return;let im=new Image();im.crossOrigin='anonymous';im.onload=()=>{if(im.naturalWidth>300)teyyareSekli=im;else yukle(i+1);};im.onerror=()=>yukle(i+1);im.src=teyyareLinkleri[i];})(0);
+
+// FIRLANAN DÜNYA XƏRİTƏSİ
+let dunyaSekli=null;
+const dunyaLinkleri=[
+ 'https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg',
+ 'https://unpkg.com/three-globe/example/img/earth-topology.png',
+ 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/earth_atmos_2048.jpg',
+ 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Equirectangular_projection_SW.jpg/2048px-Equirectangular_projection_SW.jpg'
+];
+(function yukle(i){if(i>=dunyaLinkleri.length)return;let im=new Image();im.crossOrigin='anonymous';im.onload=()=>{if(im.naturalWidth>500)dunyaSekli=im;else yukle(i+1);};im.onerror=()=>yukle(i+1);im.src=dunyaLinkleri[i];})(0);
+
+function dunyaCek(anim){
+ const cx=1080,cy=650,r=560;
+ // işıq halqası
+ let halqa=x.createRadialGradient(cx,cy,r*.7,cx,cy,r*1.25);
+ halqa.addColorStop(0,'rgba(56,189,248,0)');halqa.addColorStop(.82,'rgba(56,189,248,.35)');halqa.addColorStop(1,'rgba(56,189,248,0)');
+ x.fillStyle=halqa;x.beginPath();x.arc(cx,cy,r*1.25,0,7);x.fill();
+ x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();
+ if(dunyaSekli){
+  // xəritə soldan sağa sürüşür, fırlanırmış kimi görünür
+  const en=r*4,boy=r*2;
+  let surus=(anim*38)%en;
+  for(let i=-1;i<2;i++)x.drawImage(dunyaSekli,cx-r-en+surus+i*en,cy-r,en,boy);
+ }else{
+  let g=x.createRadialGradient(cx-r*.35,cy-r*.35,50,cx,cy,r);
+  g.addColorStop(0,'#38bdf8');g.addColorStop(1,'#075985');x.fillStyle=g;x.fillRect(cx-r,cy-r,r*2,r*2);
+  x.font='500px Arial';x.textAlign='center';x.fillText('🌍',cx,cy+180);
+ }
+ // kölgə, kürə kimi görünsün
+ let kolge=x.createRadialGradient(cx-r*.45,cy-r*.45,r*.1,cx,cy,r*1.05);
+ kolge.addColorStop(0,'rgba(255,255,255,.28)');kolge.addColorStop(.45,'rgba(0,0,0,0)');kolge.addColorStop(.82,'rgba(0,0,0,.28)');kolge.addColorStop(1,'rgba(0,0,20,.78)');
+ x.fillStyle=kolge;x.fillRect(cx-r,cy-r,r*2,r*2);
+ x.restore();
+ x.strokeStyle='rgba(125,211,252,.9)';x.lineWidth=4;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();
+}
+
+s.on('mahni',d=>{mahniAd='🎵 '+d.bolge+' mahnısı';if(d.videoId===indikiMahni)return;indikiMahni=d.videoId;document.getElementById('player').innerHTML='<iframe width="2" height="2" allow="autoplay" src="https://www.youtube.com/embed/'+d.videoId+'?autoplay=1&loop=1&playlist='+d.videoId+'"><\/iframe>';});
+s.on('mahniDayan',()=>{indikiMahni='';mahniAd='';document.getElementById('player').innerHTML='';});
+let sesBasladi=false;
+function qizSesi(){const soz=new SpeechSynthesisUtterance('Bölgəni birinci etmək üçün hədiyə at, takib at, ekranı bəyən');soz.lang='az-AZ';soz.rate=.95;soz.pitch=1.3;const sesler=speechSynthesis.getVoices();const qiz=sesler.find(v=>/az|tr/i.test(v.lang)&&/female|woman|zira|aysel|filiz|emel|sevim/i.test(v.name))||sesler.find(v=>/az/i.test(v.lang))||sesler.find(v=>/tr/i.test(v.lang));if(qiz)soz.voice=qiz;speechSynthesis.cancel();speechSynthesis.speak(soz);}
+function sesiBaslat(){if(sesBasladi)return;sesBasladi=true;speechSynthesis.getVoices();setTimeout(qizSesi,5000);setInterval(qizSesi,3*60*1000);}
+function qosul(){document.getElementById('st').textContent='Qoşulur...';s.emit('qosul',document.getElementById('u').value);sesiBaslat();}
+s.on('status',t=>document.getElementById('st').textContent=t);
+s.on('state',d=>{data=d;d.bolgeler.slice(0,5).forEach(b=>{if(b.sekil&&!sekiller[b.sekil]){let i=new Image();i.crossOrigin='anonymous';i.src=b.sekil;sekiller[b.sekil]=i;}});});
+function yazi(t,px,py,olcu,reng){x.font='bold '+olcu+'px Arial';x.textAlign='center';x.lineWidth=7;x.strokeStyle='rgba(0,0,0,.8)';x.strokeText(t,px,py);x.fillStyle=reng;x.fillText(t,px,py);}
+function teyyare(px,py,o,reng){
+ x.save();x.translate(px,py);
+ let iz=x.createLinearGradient(-520*o,30*o,-260*o,10*o);iz.addColorStop(0,'rgba(255,255,255,0)');iz.addColorStop(1,'rgba(255,255,255,.85)');
+ x.fillStyle=iz;x.beginPath();x.moveTo(-520*o,42*o);x.lineTo(-260*o,5*o);x.lineTo(-260*o,30*o);x.lineTo(-520*o,70*o);x.closePath();x.fill();
+ x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=25;x.shadowOffsetY=24;
+ if(teyyareSekli){let en=640*o,boy=en*teyyareSekli.naturalHeight/teyyareSekli.naturalWidth;x.drawImage(teyyareSekli,-en/2,-boy/2,en,boy);}
+ else{x.font=(220*o)+'px Arial';x.textAlign='center';x.fillText('✈️',0,70*o);}
+ x.restore();
+ x.save();x.strokeStyle=reng;x.lineWidth=6;x.beginPath();x.ellipse(px,py+105*o,230*o,26*o,0,0,7);x.stroke();x.restore();
+}
+function sekilCek(url,px,py,r){
+ x.save();x.beginPath();x.arc(px,py,r,0,7);x.clip();let i=sekiller[url];
+ if(i&&i.complete&&i.naturalWidth)x.drawImage(i,px-r,py-r,r*2,r*2);
+ else{x.fillStyle='#fff';x.fillRect(px-r,py-r,r*2,r*2);x.font=r+'px Arial';x.textAlign='center';x.fillText('👤',px,py+r/3);}
+ x.restore();x.lineWidth=7;x.strokeStyle='gold';x.beginPath();x.arc(px,py,r,0,7);x.stroke();
+}
+const yerler=[{x:1250,y:360,s:1.1},{x:760,y:540,s:.85},{x:1450,y:680,s:.75},{x:520,y:800,s:.63},{x:1050,y:900,s:.53}];
+const rengler=['#ff2d55','#007aff','#ff9500','#34c759','#af52de'];
+let anim=0;
+function cek(){
+ anim+=.016;
+ let g=x.createLinearGradient(0,0,0,1080);g.addColorStop(0,'#020617');g.addColorStop(.55,'#082f5f');g.addColorStop(1,'#0b3d91');
+ x.fillStyle=g;x.fillRect(0,0,1920,1080);
+ ulduzlar.forEach(u=>{x.globalAlpha=.45+.55*Math.abs(Math.sin(anim*2+u.p));x.fillStyle='#fff';x.beginPath();x.arc(u.x,u.y,u.r,0,7);x.fill();});
+ x.globalAlpha=1;
+ dunyaCek(anim);
+ yazi('✈️ BÖLGƏNİ YAZ, TƏYYARƏNİ 1-Cİ ELƏ! ✈️',960,78,58,'#fff');
+ x.fillStyle='rgba(0,0,0,.65)';x.beginPath();x.roundRect(285,98,1350,58,29);x.fill();
+ yazi('Takib 10 xal  •  Paylaşım 10 xal  •  100 ekran tiki 50 xal  •  Hər 1 jeton 100 xal',960,137,34,'#ffe600');
+ if(mahniAd)yazi(mahniAd,960,195,36,'#fff');
+ if(!data.bolgeler.length)yazi('Bölgəni yaz, təyyarən havaya qalxsın!',960,560,54,'#fff');
+ [...data.bolgeler.slice(0,5)].map((b,i)=>({b,i})).reverse().forEach(({b,i})=>{
+  let p=yerler[i],px=p.x+Math.sin(anim+i)*22,py=p.y+Math.sin(anim*2+i)*14;
+  teyyare(px,py,p.s,rengler[i]);sekilCek(b.sekil,px+40*p.s,py-135*p.s,50*p.s);
+  yazi((i===0?'👑 ':'')+(i+1)+'. '+b.ad+'  '+b.xal,px,py+145*p.s,42*p.s+12,i===0?'#ffe600':'#fff');
+  if(b.adam)yazi('@'+b.adam,px,py+183*p.s,29*p.s+8,'#fff');
+ });
+ x.fillStyle='rgba(0,0,0,.6)';x.beginPath();x.roundRect(25,220,330,500,25);x.fill();
+ yazi('🏆 SIRALAMA',190,270,34,'#ffe600');
+ data.bolgeler.slice(0,10).forEach((b,i)=>{x.textAlign='left';x.font='bold 29px Arial';x.fillStyle=i===0?'#ffe600':'#fff';x.fillText((i+1)+'. '+b.ad,45,325+i*40);x.textAlign='right';x.fillText(b.xal,335,325+i*40);});
+ if(data.qalib){x.fillStyle='rgba(0,0,0,.88)';x.fillRect(0,0,1920,1080);yazi('🏆 QALİB 🏆',960,430,80,'#fff');yazi(data.qalib,960,570,120,'#ffe600');yazi('🎉 Təbriklər! 🎉',960,680,60,'#fff');}
+ requestAnimationFrame(cek);
+}
+cek();
+<\/script></body></html>`;
+app.get('/',(req,res)=>res.send(html));
+server.listen(process.env.PORT||3000,()=>console.log('Server işləyir'));
